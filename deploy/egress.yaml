@@ -1,0 +1,13 @@
+# LiveKit Egress config
+api_key: devkey
+api_secret: secret
+ws_url: ws://127.0.0.1:7880
+
+# Local recording output (mounted volume recommended in production)
+# For R2/S3, add:
+# s3:
+#   access_key: ...
+#   secret: ...
+#   region: auto
+#   endpoint: https://<account>.r2.cloudflarestorage.com
+#   bucket: internmate-recordings

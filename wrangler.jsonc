@@ -1,0 +1,34 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "internmate-live",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-08-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "observability": {
+    "enabled": true
+  },
+  "workers_dev": true,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "live.internmate.org", "custom_domain": true }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "internmate",
+      "database_id": "e80244fe-14be-4315-ad82-aa26b99e4565",
+      "migrations_dir": "drizzle"
+    }
+  ],
+  "vars": {
+    "BETTER_AUTH_URL": "https://live.internmate.org",
+    "NEXT_PUBLIC_APP_URL": "https://live.internmate.org",
+    "LIVEKIT_URL": "wss://live-internmate-u5ud2q47.livekit.cloud",
+    "NEXT_PUBLIC_LIVEKIT_URL": "wss://live-internmate-u5ud2q47.livekit.cloud",
+    "NEXT_PUBLIC_HLS_VIEWER_THRESHOLD": "200"
+  }
+}

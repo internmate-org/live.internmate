@@ -1,0 +1,17 @@
+# Caddy v2 — TLS termination + reverse proxy
+# Caddy gets certificates automatically for the domain below.
+
+live.internmate.com {
+	# LiveKit websocket + HTTP API
+	handle /rtc* {
+		reverse_proxy 127.0.0.1:7880
+	}
+	handle /twirp* {
+		reverse_proxy 127.0.0.1:7880
+	}
+
+	# Next.js app
+	handle {
+		reverse_proxy 127.0.0.1:3000
+	}
+}
