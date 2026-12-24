@@ -81,7 +81,7 @@ npm run cf:dev       # opennextjs-cloudflare build && wrangler dev --port 8787
 | --- | --- |
 | `npm run dev` | Next dev server with local D1 |
 | `npm run build` | Next production build |
-| `npm run typecheck` | `tsc --noEmit` |
+| `npm run typecheck` | `next typegen` + `tsc --noEmit` for the app and the backup Worker |
 | `npm run lint` | ESLint |
 | `npm run cf:build` | OpenNext build → `.open-next/worker.js` |
 | `npm run cf:dev` | Build and run the Worker on `:8787` |

@@ -14,7 +14,7 @@
     "cf:build": "opennextjs-cloudflare build",
     "cf:dev": "opennextjs-cloudflare build && wrangler dev --port 8787",
     "cf:deploy": "wrangler deploy",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p backup"
+    "typecheck": "next typegen && tsc --noEmit && tsc --noEmit -p backup"
   },
   "dependencies": {
     "@livekit/components-react": "^2.9.26",
