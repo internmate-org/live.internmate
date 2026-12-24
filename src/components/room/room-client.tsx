@@ -77,6 +77,12 @@ export function RoomClient({ code }: { code: string }) {
       connect
       audio={canPublish && prefs.micOn}
       video={canPublish && prefs.camOn}
+      // Bandwidth is the first thing a 100-person webinar runs out of: 100
+      // viewers at 720p is ~67 GB/hour against a 50 GB monthly allowance.
+      // adaptiveStream downscales each viewer's video to the size of their
+      // tile (and pauses it when the tab is hidden); dynacast stops the host
+      // publishing simulcast layers nobody is subscribed to.
+      options={{ adaptiveStream: true, dynacast: true }}
       className="h-dvh"
       onDisconnected={() => setDisconnected(true)}
     >
