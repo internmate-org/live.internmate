@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Typecheck, lint and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+        env:
+          # NEXT_PUBLIC_* are inlined into the client bundle at build time, so
+          # they must be present here — setting them only in wrangler.jsonc
+          # would silently do nothing.
+          NEXT_PUBLIC_APP_URL: https://live.internmate.org
+          NEXT_PUBLIC_LIVEKIT_URL: wss://live-internmate-u5ud2q47.livekit.cloud
+          NEXT_PUBLIC_HLS_VIEWER_THRESHOLD: "200"

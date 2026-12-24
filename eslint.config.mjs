@@ -12,6 +12,13 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Build output and generated bundles — not source.
+    ".open-next/**",
+    ".wrangler/**",
+    // Pre-migration snapshot kept locally for rollback.
+    "backup-pre-cf-*/**",
+    // Generated SQL.
+    "drizzle/**",
   ]),
 ]);
 

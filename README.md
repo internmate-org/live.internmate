@@ -5,6 +5,8 @@ Hosts share one link; viewers join with a name and no account.
 
 **Live at [live.internmate.org](https://live.internmate.org)**
 
+[![CI](https://github.com/internmate-org/live.internmate/actions/workflows/ci.yml/badge.svg)](https://github.com/internmate-org/live.internmate/actions/workflows/ci.yml)
+
 ## What it does
 
 - **Hosts** sign in, create a meeting, share one link.

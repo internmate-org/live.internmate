@@ -1,0 +1,18 @@
+{
+  // The backup Worker runs on workerd, not in the browser, so it gets Workers
+  // globals (D1Database, R2Bucket, ScheduledController) instead of DOM types.
+  // Kept separate from the root tsconfig so those globals do not leak into the
+  // Next.js app, where they would clash with lib.dom.
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "types": ["@cloudflare/workers-types"],
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "isolatedModules": true
+  },
+  "include": ["worker.ts"]
+}

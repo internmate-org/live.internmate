@@ -137,7 +137,7 @@ async function run(env: Env) {
   return { key, bytes: body.byteLength, counts, pruned };
 }
 
-export default {
+const worker = {
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext) {
     ctx.waitUntil(
       run(env).catch((err) => {
@@ -176,3 +176,5 @@ export default {
     return Response.json({ error: "not_found" }, { status: 404 });
   },
 };
+
+export default worker;
