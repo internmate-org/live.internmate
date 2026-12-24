@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { EgressStatus, WebhookReceiver } from "livekit-server-sdk";
 import { db, meetings, participants, recordings } from "@/lib/db";
 import { env } from "@/lib/env";
@@ -33,10 +33,18 @@ export async function POST(req: Request) {
       }
 
       if (event.event === "participant_left" && event.participant) {
+        // Scope by meeting: a guest who joined two meetings with the same
+        // browser keeps one identity, and an unscoped update would mark them
+        // gone from both.
         await db
           .update(participants)
-          .set({ leftAt: new Date() })
-          .where(eq(participants.identity, event.participant.identity));
+          .set({ status: "left", leftAt: new Date() })
+          .where(
+            and(
+              eq(participants.meetingId, meeting.id),
+              eq(participants.identity, event.participant.identity),
+            ),
+          );
       }
     }
   }

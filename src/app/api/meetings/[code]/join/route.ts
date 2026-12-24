@@ -5,7 +5,7 @@ import { auth } from "@/lib/auth";
 import { db, meetings, participants } from "@/lib/db";
 import { newId, newIdentity } from "@/lib/ids";
 import { getMeetingByCode, getParticipant } from "@/lib/meetings";
-import { createRoomToken, ensureRoom } from "@/lib/livekit";
+import { createRoomToken, ensureRoom, listRoomParticipants } from "@/lib/livekit";
 import { env } from "@/lib/env";
 
 type Ctx = { params: Promise<{ code: string }> };
@@ -67,6 +67,22 @@ export async function POST(req: Request, { params }: Ctx) {
   }
 
   await ensureRoom(code, meeting.maxParticipants);
+
+  // LiveKit enforces maxParticipants at the SFU, but a rejected connection is
+  // indistinguishable from a dropped one on the client. Check first so the
+  // 101st person gets a clear "room is full" instead of a dead token and a
+  // "You were disconnected" dialog. The host is exempt: locking the host out of
+  // their own room would leave nobody able to end it.
+  if (!isHost) {
+    const live = await listRoomParticipants(code);
+    const alreadyIn = live.some((p) => p.identity === identity);
+    if (!alreadyIn && live.length >= meeting.maxParticipants) {
+      return Response.json(
+        { error: "room_full", capacity: meeting.maxParticipants },
+        { status: 409 },
+      );
+    }
+  }
 
   if (meeting.status === "scheduled") {
     await db

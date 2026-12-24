@@ -66,13 +66,17 @@ export function RoomClient({ code }: { code: string }) {
 
   if (!payload) return null;
 
+  // A webinar viewer's token has canPublish: false. Asking the client to publish
+  // anyway makes it capture the camera and fail silently, so skip it entirely.
+  const canPublish = payload.role !== "viewer";
+
   return (
     <LiveKitRoom
       token={payload.token}
       serverUrl={payload.url}
       connect
-      audio={prefs.micOn}
-      video={prefs.camOn}
+      audio={canPublish && prefs.micOn}
+      video={canPublish && prefs.camOn}
       className="h-dvh"
       onDisconnected={() => setDisconnected(true)}
     >

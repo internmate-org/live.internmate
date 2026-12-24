@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { and, eq } from "drizzle-orm";
+import { TrackType } from "livekit-server-sdk";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db, meetings, participants } from "@/lib/db";
@@ -52,11 +53,22 @@ export async function POST(req: Request, { params }: Ctx) {
 
     case "muteAll": {
       const live = await listRoomParticipants(code);
-      await Promise.all(
-        live
-          .filter((p) => p.identity !== `host-${session.user.id}`)
-          .map((p) => muteParticipant(code, p.identity, "audio").catch(() => false)),
+      // Only participants actually publishing audio need a call. In a webinar
+      // that is the panel, not the 99-person audience — otherwise this fans out
+      // 100 no-op requests at the LiveKit API.
+      const targets = live.filter(
+        (p) =>
+          p.identity !== `host-${session.user.id}` &&
+          (p.tracks ?? []).some((t) => t.type === TrackType.AUDIO),
       );
+      // Run in small batches so a full panel does not arrive as one burst.
+      for (let i = 0; i < targets.length; i += 10) {
+        await Promise.all(
+          targets
+            .slice(i, i + 10)
+            .map((p) => muteParticipant(code, p.identity, "audio").catch(() => false)),
+        );
+      }
       break;
     }
 

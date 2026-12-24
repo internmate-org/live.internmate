@@ -1,15 +1,34 @@
 "use client";
 
-import { Track } from "livekit-client";
+import { useMemo } from "react";
+import { Track, type Participant } from "livekit-client";
 import {
+  useParticipants,
   useTracks,
   VideoTrack,
   type TrackReference,
   type TrackReferenceOrPlaceholder,
 } from "@livekit/components-react";
-import { MicOff, MonitorUp } from "lucide-react";
+import { MicOff, MonitorUp, Radio } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
+
+/**
+ * Whether a participant is allowed to publish.
+ *
+ * LiveKit's permission is authoritative and updates live when the host promotes
+ * or demotes someone, so it wins over the role baked into the token metadata —
+ * that metadata goes stale the moment a viewer is promoted to speaker.
+ */
+function isPublisher(p: Participant): boolean {
+  if (p.permissions) return p.permissions.canPublish;
+  try {
+    const role = JSON.parse(p.metadata || "{}").role;
+    return role === "host" || role === "cohost" || role === "panelist";
+  } catch {
+    return false;
+  }
+}
 
 function Tile({ trackRef }: { trackRef: TrackReferenceOrPlaceholder }) {
   const participant = trackRef.participant;
@@ -74,7 +93,8 @@ function Tile({ trackRef }: { trackRef: TrackReferenceOrPlaceholder }) {
   );
 }
 
-export function VideoGrid() {
+export function VideoGrid({ mode }: { mode: "webinar" | "interactive" }) {
+  const participants = useParticipants();
   const tracks = useTracks(
     [
       { source: Track.Source.ScreenShare, withPlaceholder: false },
@@ -83,9 +103,36 @@ export function VideoGrid() {
     { onlySubscribed: false },
   );
 
-  const screen = tracks.filter((t) => t.source === Track.Source.ScreenShare);
-  const cameras = tracks.filter((t) => t.source === Track.Source.Camera);
+  // In a webinar the audience is subscribe-only. Giving each of 100 viewers a
+  // placeholder tile would render a 20-row grid of avatars, so only publishers
+  // get a tile. Interactive rooms keep placeholders for everyone.
+  const publisherIds = useMemo(
+    () => new Set(participants.filter(isPublisher).map((p) => p.identity)),
+    [participants],
+  );
+
+  const visible =
+    mode === "webinar" ? tracks.filter((t) => publisherIds.has(t.participant.identity)) : tracks;
+
+  const screen = visible.filter((t) => t.source === Track.Source.ScreenShare);
+  const cameras = visible.filter((t) => t.source === Track.Source.Camera);
   const ordered = [...screen, ...cameras];
+
+  if (ordered.length === 0) {
+    return (
+      <div className="grid h-full place-items-center rounded-xl border border-dashed border-line bg-surface-2">
+        <div className="flex flex-col items-center gap-2 px-6 text-center">
+          <span className="grid size-11 place-items-center rounded-full bg-surface-3">
+            <Radio className="size-5 text-muted" />
+          </span>
+          <p className="text-sm font-medium">Waiting for the host to go live</p>
+          <p className="max-w-xs text-xs text-muted">
+            You are in the audience. The broadcast appears here as soon as the host starts.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   const count = Math.max(ordered.length, 1);
   const cols = count === 1 ? 1 : count <= 4 ? 2 : count <= 9 ? 3 : count <= 16 ? 4 : 5;

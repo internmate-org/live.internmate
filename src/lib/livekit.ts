@@ -68,8 +68,17 @@ export async function ensureRoom(meetingCode: string, maxParticipants: number) {
       departureTimeout: 20,
       maxParticipants,
     });
-  } catch {
-    // already exists — fine
+  } catch (err) {
+    // createRoom rejects when the room already exists, which is the normal path
+    // for every join after the first. Anything else is a real failure and must
+    // not be swallowed: a token minted for a room that does not exist leaves the
+    // viewer staring at a generic connection error.
+    const message = err instanceof Error ? err.message : String(err);
+    if (/already exists|already_exists|AlreadyExists/i.test(message)) return name;
+
+    const rooms = await svc.listRooms([name]).catch(() => null);
+    if (rooms && rooms.length > 0) return name;
+    throw err;
   }
   return name;
 }

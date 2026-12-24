@@ -45,8 +45,12 @@ export function PreJoin({
   const [error, setError] = useState<string | null>(null);
   const [waiting, setWaiting] = useState<string | null>(null);
   const host = isHost;
+  // A webinar viewer never publishes, so requesting camera and microphone would
+  // be a permission prompt for nothing — and 99 of them per session.
+  const needsMedia = isHost || meeting.mode === "interactive";
 
   useEffect(() => {
+    if (!needsMedia) return;
     let cancelled = false;
     (async () => {
       try {
@@ -69,7 +73,7 @@ export function PreJoin({
       cancelled = true;
       streamRef.current?.getTracks().forEach((t) => t.stop());
     };
-  }, []);
+  }, [needsMedia]);
 
   useEffect(() => {
     streamRef.current?.getAudioTracks().forEach((t) => (t.enabled = micOn));
@@ -99,7 +103,9 @@ export function PreJoin({
             ? "The host locked this room."
             : data.error === "meeting_ended"
               ? "This meeting has ended."
-              : "Could not join. Try again.",
+              : data.error === "room_full"
+                ? `This room is full — it holds ${data.capacity} people. Ask the host for a spot.`
+                : "Could not join. Try again.",
         );
         return;
       }
@@ -144,6 +150,20 @@ export function PreJoin({
   return (
     <div className="mx-auto grid w-full max-w-5xl gap-6 px-5 py-8 lg:grid-cols-[1.4fr_1fr] lg:py-14">
       {/* preview */}
+      {!needsMedia ? (
+        <div className="flex aspect-video flex-col items-center justify-center gap-4 rounded-2xl border border-line bg-surface-2 px-6 text-center">
+          <span className="grid size-14 place-items-center rounded-full bg-brand/10">
+            <Radio className="size-6 text-brand" />
+          </span>
+          <div>
+            <p className="text-sm font-semibold">You are joining the audience</p>
+            <p className="mt-1 max-w-xs text-xs text-muted">
+              This is a webinar. Your camera and microphone stay off — you can watch, chat and
+              raise your hand.
+            </p>
+          </div>
+        </div>
+      ) : (
       <div className="relative aspect-video overflow-hidden rounded-2xl border border-line bg-surface-2">
         <video
           ref={videoRef}
@@ -203,6 +223,7 @@ export function PreJoin({
           </button>
         </div>
       </div>
+      )}
 
       {/* details */}
       <div className="flex flex-col justify-center">

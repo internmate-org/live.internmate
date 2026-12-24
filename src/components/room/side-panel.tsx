@@ -46,8 +46,8 @@ export function SidePanel({
         </button>
       </div>
 
-      {tab === "chat" && <ChatPanel payload={payload} kind="chat" />}
-      {tab === "qa" && <ChatPanel payload={payload} kind="question" />}
+      {tab === "chat" && <ChatPanel key="chat" payload={payload} kind="chat" />}
+      {tab === "qa" && <ChatPanel key="qa" payload={payload} kind="question" />}
       {tab === "people" && <PeoplePanel payload={payload} />}
     </aside>
   );
@@ -58,6 +58,9 @@ function ChatPanel({ payload, kind }: { payload: JoinPayload; kind: "chat" | "qu
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+  // Unix-seconds cursor into the message table. Polling with it means a quiet
+  // room costs zero rows instead of re-reading the whole backlog every tick.
+  const cursorRef = useRef<number | null>(null);
 
   const { send } = useDataChannel(kind === "chat" ? "chat" : "qa", (msg) => {
     try {
@@ -84,12 +87,14 @@ function ChatPanel({ payload, kind }: { payload: JoinPayload; kind: "chat" | "qu
 
     const load = async () => {
       try {
-        const res = await fetch(`/api/meetings/${payload.meeting.code}/messages`, {
+        const qs = cursorRef.current === null ? "" : `?since=${cursorRef.current}`;
+        const res = await fetch(`/api/meetings/${payload.meeting.code}/messages${qs}`, {
           cache: "no-store",
         });
         if (!res.ok) return;
-        const d = (await res.json()) as { messages?: DbMessage[] };
+        const d = (await res.json()) as { messages?: DbMessage[]; cursor?: number };
         if (!alive || !Array.isArray(d.messages)) return;
+        if (typeof d.cursor === "number") cursorRef.current = d.cursor;
         const rows: ChatMsg[] = d.messages
           .filter((m) => m.kind === kind)
           .map((m) => ({
@@ -100,6 +105,7 @@ function ChatPanel({ payload, kind }: { payload: JoinPayload; kind: "chat" | "qu
             kind: m.kind,
             ts: new Date(m.createdAt).getTime(),
           }));
+        if (rows.length === 0) return;
         setMessages((prev) => {
           const seen = new Set(prev.map((p) => p.id));
           const merged = [...prev, ...rows.filter((r) => !seen.has(r.id))];
@@ -111,7 +117,10 @@ function ChatPanel({ payload, kind }: { payload: JoinPayload; kind: "chat" | "qu
     };
 
     load();
-    const id = setInterval(load, 5000);
+    // Live messages arrive over the data channel; this poll only backfills what
+    // a client missed, so it can be slow. 100 viewers at 10s is 36k requests an
+    // hour, inside Workers' 100k/day free tier.
+    const id = setInterval(load, 10000);
     return () => {
       alive = false;
       clearInterval(id);
@@ -143,6 +152,7 @@ function ChatPanel({ payload, kind }: { payload: JoinPayload; kind: "chat" | "qu
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          id: msg.id,
           identity: msg.identity,
           name: msg.name,
           body: msg.body,

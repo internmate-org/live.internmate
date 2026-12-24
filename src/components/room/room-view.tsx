@@ -205,7 +205,7 @@ export function RoomView({ payload }: { payload: JoinPayload }) {
 
       <div className="relative flex min-h-0 flex-1">
         <main className="min-w-0 flex-1 p-2 sm:p-3">
-          <VideoGrid />
+          <VideoGrid mode={payload.meeting.mode} />
         </main>
 
         {panel && (
