@@ -7,11 +7,17 @@ import { LoginForm } from "@/components/auth/login-form";
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string; error?: string }>;
 }) {
   const session = await auth.api.getSession({ headers: await headers() });
-  const { next } = await searchParams;
+  const { next, error } = await searchParams;
   if (session) redirect(next && next.startsWith("/") ? next : "/dashboard");
+
+  // Read at request time from the Worker's vars/secrets, so the button only
+  // appears once both halves of the Google credential are actually set.
+  const googleEnabled = Boolean(
+    process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET,
+  );
 
   return (
     <div className="relative flex min-h-dvh items-center justify-center px-6 py-12">
@@ -23,7 +29,7 @@ export default async function LoginPage({
         <div className="mb-8 flex justify-center">
           <Logo />
         </div>
-        <LoginForm next={next} />
+        <LoginForm next={next} googleEnabled={googleEnabled} initialError={error} />
         <p className="mt-6 text-center text-xs text-muted">
           Viewers don&apos;t need an account — they join with a link.
         </p>

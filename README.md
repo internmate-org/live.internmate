@@ -67,6 +67,8 @@ LIVEKIT_URL=wss://<project>.livekit.cloud
 NEXT_PUBLIC_LIVEKIT_URL=wss://<project>.livekit.cloud
 LIVEKIT_API_KEY=...
 LIVEKIT_API_SECRET=...
+GOOGLE_CLIENT_ID=...
+GOOGLE_CLIENT_SECRET=...
 ```
 
 To run the real Worker runtime locally instead:
@@ -74,6 +76,29 @@ To run the real Worker runtime locally instead:
 ```bash
 npm run cf:dev       # opennextjs-cloudflare build && wrangler dev --port 8787
 ```
+
+## Google sign-in
+
+Hosts can sign in with Google as well as email/password. The button only appears when both
+credentials are set, so the app works without them.
+
+1. Google Cloud Console → **APIs & Services → Credentials → Create credentials → OAuth client ID**
+   (Web application).
+2. Authorized JavaScript origins:
+   - `https://live.internmate.org`
+   - `http://localhost:3000` (local dev)
+3. Authorized redirect URIs:
+   - `https://live.internmate.org/api/auth/callback/google`
+   - `http://localhost:3000/api/auth/callback/google` (local dev)
+4. Set the credentials:
+
+```bash
+npx wrangler secret put GOOGLE_CLIENT_ID
+npx wrangler secret put GOOGLE_CLIENT_SECRET
+```
+
+The OAuth consent screen must be published, or the signing-in account added as a test user,
+or Google will refuse the sign-in.
 
 ## Scripts
 
